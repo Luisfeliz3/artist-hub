@@ -1,999 +1,176 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Container,
-  Grid,
-  Typography,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  CardMedia,
-  Chip,
-  IconButton,
-  TextField,
-  InputAdornment,
-  Skeleton,
-  Tabs,
-  Tab,
-  Avatar,
-  AvatarGroup,
-  Badge,
-  CircularProgress,
-  Alert,
-  Stack,
-  Divider,
-} from '@mui/material';
-import { 
-  Search,
-  PlayArrow,
-  Favorite,
-  FavoriteBorder,
-  Share,
-  ShoppingCart,
-  TrendingUp,
-  People,
-  MusicNote,
-  LocalFireDepartment,
-  NewReleases,
-  AccessTime,
-  Storefront,
-  Groups,
-  Star,
-  ArrowForward,
-  NavigateNext,
-  Event,
-  Album,
-  Mic,
-  Equalizer,
-} from '@mui/icons-material';
-import { motion } from 'framer-motion';
-import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'react-hot-toast';
-
-// Redux actions and selectors
-import { fetchFeaturedProducts, selectFeaturedProducts, selectProductsLoading } from '../redux/slices/productSlice';
-// import { fetchSocialFeed, selectSocialFeed, selectFeaturedPosts } from '../redux/slices/socialSlice';
-import { fetchCurrentUser, selectIsAuthenticated } from '../redux/slices/authSlice';
-import { fetchCart } from '../redux/slices/cartSlice';
-import { fetchFavorites, toggleFavorite } from '../redux/slices/favoritesSlice';
-import { fetchSpotifyArtist } from '../redux/slices/musicSlice';
-
-// API services
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Tab, Tabs } from '@mui/material';
+import { ArrowForward, ArrowOutward, ChatBubbleOutline, Headphones, MusicNote,
+  PlayArrow, Search, ShoppingBag } from '@mui/icons-material';
 import api from '../services/api';
-import { userService } from '../services/userService';
-import { productService } from '../services/productService';
-import { socialService } from '../services/socialService';
+import { artists as previewArtists, merchandise, releases } from '../data/discover';
+import { Artwork, CommunityPost } from './DiscoverPages';
+import { useDiscover } from '../components/discover/DiscoverProvider';
+import MusicIntegrations from '../components/discover/MusicIntegrations';
+import './home.css';
 
-// Utils
-import { getSafeImageUrl, generateAvatar, getGradientBackground } from '../utils/placeholderImages';
+const artistName = artist => artist?.artistProfile?.stageName || artist?.username || artist?.name || 'Artist';
+const isRelease = product => ['album', 'single', 'ep'].includes(product.type) ||
+  (product.category === 'digital' && /\b(album|single|ep)\b/i.test(product.name));
+const formatPrice = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value || 0);
 
-const HomePage = () => {
-  const dispatch = useDispatch();
+function SectionHeading({ title, description, to, action }) {
+  return <div className="home-section-heading"><div><h2>{title}</h2>{description && <p>{description}</p>}</div>
+    {to && <Link className="text-action" to={to}>{action || 'Explore'}<ArrowForward /></Link>}</div>;
+}
+
+function FeaturedContent() {
+  const { play } = useDiscover();
+  return <div className="home-featured-grid">
+    <Link className="featured-story" to="/feed?artist=nova_rhythm#studio-note">
+      <img src="/artist-hub-studio.jpg" alt="A late-night studio session with a beat sampler and vinyl" />
+      <div><span className="eyebrow">BEHIND THE RECORD · SAMPLE STORY</span><h3>Where the late nights<br />become the music.</h3>
+        <p>Step inside the studio, hear the story, and join the conversation.</p><span className="text-action">Inside the studio <ArrowOutward /></span></div>
+    </Link>
+    <div className="featured-side">
+      <article className="featured-release"><Artwork release={releases[0]} /><div><span className="eyebrow">RELEASE SPOTLIGHT · PREVIEW</span>
+        <h3>Neon Dreams</h3><p>Nova Rhythm · Album · 12 tracks</p><button className="text-action" onClick={() => play(releases[0])}><PlayArrow />Play sample audio</button>
+        <Link to="/music?artist=nova_rhythm#release-neon-dreams">Explore the release <ArrowForward /></Link></div></article>
+      <Link className="featured-drop" to="/shop?artist=nova_rhythm"><img src={merchandise[1].image} alt="Heather gray hoodie from the preview collection" loading="lazy" />
+        <div><span className="eyebrow">THE STUDIO COLLECTION · PREVIEW</span><h3>Keep the connection<br />in your rotation.</h3><p>Hoodies, tees, hats, and vinyl.</p><span className="text-action">Shop the collection <ArrowOutward /></span></div></Link>
+    </div>
+  </div>;
+}
+
+function TrendingCard({ product }) {
+  return <Link className="home-trending-card" to={'/search?q=' + encodeURIComponent(product.name)}>
+    <div className="home-trending-image">
+      {product.images?.[0]?.url ? <img src={product.images[0].url} alt={product.name} loading="lazy" /> :
+        <div className="trending-placeholder">{isRelease(product) ? <MusicNote /> : <ShoppingBag />}</div>}
+      <span>{isRelease(product) ? 'Music' : product.category === 'ticket' ? 'Live shows' : 'Shop'}</span>
+      <div className="trending-arrow"><ArrowOutward /></div>
+    </div>
+    <span className="trending-artist">{artistName(product.artist)}</span><h3>{product.name}</h3>
+    <div className="trending-card-bottom"><strong>{formatPrice(product.price)}</strong><span>View details <ArrowForward /></span></div>
+  </Link>;
+}
+
+function PreviewTrending() {
+  return <div className="home-trending-grid">
+    {releases.slice(0, 2).map(release => <Link key={release.id} className="home-trending-card" to={'/music?artist=' + release.artist + '#release-' + release.id}>
+      <Artwork release={release} /><span className="trending-artist">Nova Rhythm · Sample release</span><h3>{release.title}</h3>
+      <div className="trending-card-bottom"><span>{release.kind} · {release.year}</span><span>Listen <ArrowForward /></span></div>
+    </Link>)}
+    {merchandise.slice(0, 2).map(item => <Link key={item.id} className="home-trending-card" to={'/shop?artist=' + item.artist}>
+      <div className="home-trending-image"><img src={item.image} alt={item.name + ' from the sample collection'} loading="lazy" /><span>Sample merch</span></div>
+      <span className="trending-artist">Nova Rhythm · Sample collection</span><h3>{item.name}</h3>
+      <div className="trending-card-bottom"><strong>{formatPrice(item.price)}</strong><span>Explore <ArrowForward /></span></div>
+    </Link>)}
+  </div>;
+}
+
+export default function HomePage() {
   const navigate = useNavigate();
+  const { play, posts } = useDiscover();
+  const [query, setQuery] = useState('');
+  const [activeTab, setActiveTab] = useState('featured');
+  const [catalogArtists, setCatalogArtists] = useState([]);
+  const [trending, setTrending] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const hero = releases[0];
 
-  // State
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState(0);
-  const [featuredArtists, setFeaturedArtists] = useState([]);
-  const [trendingProducts, setTrendingProducts] = useState([]);
-  const [latestPosts, setLatestPosts] = useState([]);
-  const [spotifyData, setSpotifyData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState({
-    totalArtists: 0,
-    totalProducts: 0,
-    activeUsers: 0,
-    recentSales: 0,
-  });
-
-  // Redux state
-  const featuredProducts = useSelector(selectFeaturedProducts);
-  const productsLoading = useSelector(selectProductsLoading);
-  // const socialFeed = useSelector(selectSocialFeed);
-  // const featuredPosts = useSelector(selectFeaturedPosts);
-  const isAuthenticated = useSelector(selectIsAuthenticated);
-
-  // Fetch all data on component mount
   useEffect(() => {
-    const fetchHomeData = async () => {
-      try {
-        setLoading(true);
-
-        // Fetch featured products from Redux
-        dispatch(fetchFeaturedProducts());
-
-        // Fetch social feed
-        // dispatch(fetchSocialFeed({ page: 1, limit: 6 }));
-
-        // Fetch additional data from backend
-        await Promise.all([
-          fetchFeaturedArtists(),
-          fetchTrendingProducts(),
-          fetchLatestPosts(),
-          fetchSpotifyFeatured(),
-          fetchPlatformStats(),
-        ]);
-
-        // Fetch current user if authenticated
-        if (isAuthenticated) {
-          dispatch(fetchCurrentUser());
-          dispatch(fetchCart());
-          dispatch(fetchFavorites());
-        }
-      } catch (error) {
-        console.error('Error fetching home data:', error);
-        toast.error('Failed to load homepage data');
-      } finally {
-        setLoading(false);
+    const controller = new AbortController();
+    setCatalogLoading(true);
+    setCatalogError(false);
+    Promise.allSettled([
+      api.get('/artists', { params: { limit: 4 }, signal: controller.signal }),
+      api.get('/products', { params: { sort: 'popular' }, signal: controller.signal }),
+    ]).then(([artistResult, productResult]) => {
+      if (controller.signal.aborted) return;
+      if (artistResult.status === 'fulfilled') {
+        const data = artistResult.value.data;
+        setCatalogArtists(Array.isArray(data) ? data.slice(0, 4) : (data.artists || []).slice(0, 4));
       }
-    };
+      if (productResult.status === 'fulfilled') {
+        setTrending(productResult.value.data.filter(product => product.isActive !== false).slice(0, 4));
+      }
+      setCatalogError(artistResult.status === 'rejected' || productResult.status === 'rejected');
+      setCatalogLoading(false);
+    });
+    return () => controller.abort();
+  }, [retry]);
 
-    fetchHomeData();
-  }, [dispatch, isAuthenticated]);
+  const artists = catalogArtists.length ? catalogArtists : previewArtists;
+  const tabs = [
+    { value: 'featured', label: 'Featured Content' },
+    { value: 'latest', label: 'Latest Posts' },
+    { value: 'platforms', label: 'Spotify & iTunes' },
+  ];
 
-  // Fetch featured artists from backend
-  const fetchFeaturedArtists = async () => {
-    try {
-      const response = await api.get('/users/featured-artists');
-      setFeaturedArtists(response.data);
-    } catch (error) {
-      console.error('Error fetching featured artists:', error);
-      // Fallback data
-      // setFeaturedArtists([
-      //   {
-      //     _id: '1',
-      //     username: 'nova_rhythm',
-      //     profileImage: generateAvatar('Nova Rhythm'),
-      //     artistProfile: {
-      //       bio: 'Electronic music producer creating futuristic soundscapes',
-      //       genre: ['Electronic', 'Synthwave'],
-      //     },
-      //     followers: 124000,
-      //     featured: true,
-      //   },
-      //   {
-      //     _id: '2',
-      //     username: 'luna_waves',
-      //     profileImage: generateAvatar('Luna Waves'),
-      //     artistProfile: {
-      //       bio: 'Indie dream pop artist with ethereal vocals',
-      //       genre: ['Indie', 'Dream Pop'],
-      //     },
-      //     followers: 89000,
-      //   },
-      //   {
-      //     _id: '3',
-      //     username: 'echo_theory',
-      //     profileImage: generateAvatar('Echo Theory'),
-      //     artistProfile: {
-      //       bio: 'Alternative rock band with powerful vocals',
-      //       genre: ['Alternative Rock', 'Indie Rock'],
-      //     },
-      //     followers: 156000,
-      //   },
-      // ]);
-    }
-  };
-
-  // Fetch trending products
-  const fetchTrendingProducts = async () => {
-    try {
-      const response = await api.get('/products', {
-        params: { sort: 'popular', limit: 6 }
-      });
-      setTrendingProducts(response.data);
-    } catch (error) {
-      console.error('Error fetching trending products:', error);
-      setTrendingProducts([]);
-    }
-  };
-
-  // Fetch latest posts
-  const fetchLatestPosts = async () => {
-    try {
-      const response = await api.get('/social/latest');
-      setLatestPosts(response.data);
-    } catch (error) {
-      console.error('Error fetching latest posts:', error);
-      setLatestPosts([]);
-    }
-  };
-
-  // Fetch Spotify featured artist
-  const fetchSpotifyFeatured = async () => {
-    try {
-      // This would typically fetch from your backend which proxies Spotify API
-      // For demo, we'll use a mock or fetch from backend
-      const response = await api.get('/music/spotify/featured');
-      setSpotifyData(response.data);
-    } catch (error) {
-      console.error('Error fetching Spotify data:', error);
-      // Mock data for demo
-      setSpotifyData({
-        artist: {
-          name: 'Nova Rhythm',
-          images: [{ url: generateAvatar('Nova Rhythm', 800) }],
-          followers: { total: 124000 },
-          genres: ['electronic', 'synthwave'],
-        },
-        topTracks: {
-          tracks: Array(3).fill().map((_, i) => ({
-            name: `Track ${i + 1}`,
-            duration_ms: 180000,
-            preview_url: null,
-          })),
-        },
-      });
-    }
-  };
-
-  // Fetch platform statistics
-  const fetchPlatformStats = async () => {
-    try {
-      const response = await api.get('/stats/platform');
-      setStats(response.data);
-    } catch (error) {
-      console.error('Error fetching platform stats:', error);
-      setStats({
-        totalArtists: 150,
-        totalProducts: 1200,
-        activeUsers: 50000,
-        recentSales: 234,
-      });
-    }
-  };
-
-  // Handle search
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
-
-  // Handle artist follow
-  const handleFollowArtist = async (artistId) => {
-    try {
-      await api.post(`/users/follow/${artistId}`);
-      toast.success('Artist followed successfully!');
-      // Update local state
-      setFeaturedArtists(prev =>
-        prev.map(artist =>
-          artist._id === artistId
-            ? { ...artist, followers: artist.followers + 1, isFollowing: true }
-            : artist
-        )
-      );
-    } catch (error) {
-      toast.error('Failed to follow artist');
-    }
-  };
-
-  // Handle product like
-  const handleProductLike = async (productId) => {
-    dispatch(toggleFavorite(productId));
-  };
-
-  // Handle add to cart
-  const handleAddToCart = async (productId) => {
-    try {
-      await userService.addToCart(productId, 1);
-      toast.success('Added to cart!');
-      dispatch(fetchCart()); // Refresh cart
-    } catch (error) {
-      toast.error('Failed to add to cart');
-    }
-  };
-
-  // Handle post like
-  const handlePostLike = async (postId) => {
-    try {
-      await socialService.likePost(postId);
-      toast.success('Post liked!');
-      // Update local state
-      setLatestPosts(prev =>
-        prev.map(post =>
-          post._id === postId
-            ? {
-                ...post,
-                metadata: {
-                  ...post.metadata,
-                  likes: post.metadata.likes + 1,
-                },
-              }
-            : post
-        )
-      );
-    } catch (error) {
-      toast.error('Failed to like post');
-    }
-  };
-
-  // Tab change handler
-  const handleTabChange = (event, newValue) => {
-    setActiveTab(newValue);
-  };
-
-  // Loading skeletons
-  if (loading) {
-    return (
-      <Container maxWidth="xl" sx={{ py: 4 }}>
-        <Skeleton variant="rectangular" height={400} sx={{ mb: 4, borderRadius: 4 }} />
-        <Grid container spacing={4}>
-          {[1, 2, 3].map((item) => (
-            <Grid item xs={12} md={4} key={item}>
-              <Skeleton variant="rectangular" height={300} sx={{ borderRadius: 4 }} />
-            </Grid>
-          ))}
-        </Grid>
-      </Container>
-    );
+  function handleSearch(event) {
+    event.preventDefault();
+    if (query.trim()) navigate('/search?q=' + encodeURIComponent(query.trim()));
   }
 
-  return (
-    <Container maxWidth="xl" sx={{ py: 4 }}>
-      {/* Hero Section with Search */}
-      <Box
-        sx={{
-          position: 'relative',
-          minHeight: { xs: '60vh', md: '70vh' },
-          borderRadius: 4,
-          overflow: 'hidden',
-          mb: 6,
-          mt: 2,
-          background: getGradientBackground(),
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          p: { xs: 3, md: 6 },
-        }}
-      >
-        <Box
-          sx={{
-            position: 'relative',
-            zIndex: 2,
-            textAlign: 'center',
-            maxWidth: '800px',
-          }}
-        >
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-          >
-            <Typography
-              variant="h1"
-              sx={{
-                mb: 3,
-                fontSize: { xs: '2.5rem', md: '3.5rem' },
-                fontWeight: 800,
-              }}
-            >
-              Discover Your Next
-              <Box component="span" className="gradient-text" sx={{ display: 'block' }}>
-                Favorite Artist
-              </Box>
-            </Typography>
+  return <div className="discover home-page" style={{ '--home-studio-image': 'url("/artist-hub-studio.jpg")' }}>
+    <section className="home-hero">
+      <div className="home-hero-copy"><span className="eyebrow"><span className="live-dot" /> THE SOUND. THE CULTURE. THE COMMUNITY.</span>
+        <h1>Your next favorite<br />starts <em>here.</em></h1>
+        <p>Find the music. Rep the artist.<br />Be part of the conversation.</p>
+        <form className="home-search" onSubmit={handleSearch}><Search />
+          <label className="sr-only" htmlFor="home-query">Search artists, music, or products</label>
+          <input id="home-query" value={query} onChange={event => setQuery(event.target.value)} maxLength={100} placeholder="Search artists, music, or merch…" type="search" />
+          <button aria-label="Search Artist Hub" disabled={!query.trim()}><ArrowForward /></button>
+        </form>
+        <div className="home-hero-actions"><Link className="primary-action" to="/music"><Headphones />Explore the music</Link><Link className="text-action" to="/feed">Find your people <ArrowOutward /></Link></div>
+      </div>
+      <div className="home-hero-release"><div className="home-release-float"><Artwork release={hero} />
+        <button aria-label="Play Neon Dreams sample audio" onClick={() => play(hero)}><PlayArrow /></button></div>
+        <div className="home-release-caption"><span>IN THE SPOTLIGHT · SAMPLE RELEASE</span><strong>Neon Dreams <span>by Nova Rhythm</span></strong></div>
+      </div>
+    </section>
 
-            <Typography
-              variant="h5"
-              sx={{
-                mb: 4,
-                color: 'text.secondary',
-                maxWidth: '600px',
-                mx: 'auto',
-              }}
-            >
-              Connect directly with artists, shop exclusive merch, and experience
-              music like never before on the ultimate creator-commerce platform.
-            </Typography>
+    <nav className="home-paths" aria-label="Explore Artist Hub">
+      <Link to="/music"><span className="home-path-icon"><MusicNote /></span><div><strong>Find your sound</strong><span>Albums, singles & new discoveries</span></div><ArrowOutward /></Link>
+      <Link to="/shop"><span className="home-path-icon"><ShoppingBag /></span><div><strong>Wear your support</strong><span>Artist merch, made for your rotation</span></div><ArrowOutward /></Link>
+      <Link to="/feed"><span className="home-path-icon"><ChatBubbleOutline /></span><div><strong>Get a little closer</strong><span>Studio stories & real conversations</span></div><ArrowOutward /></Link>
+    </nav>
 
-            {/* Search Bar */}
-            <Box
-              component="form"
-              onSubmit={handleSearch}
-              sx={{
-                maxWidth: '600px',
-                mx: 'auto',
-                mb: 4,
-              }}
-            >
-              <TextField
-                fullWidth
-                placeholder="Search artists, music, or products..."
-                inputProps={{ "aria-label": "Search artists, music, or products", maxLength: 100 }}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start"><Search /></InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton type="submit" aria-label="Search Artist Hub" sx={{ color: '#d2bfff' }}><ArrowForward /></IconButton>
-                    </InputAdornment>
-                  ),
-                  sx: {
-                    background: 'rgba(255, 255, 255, 0.1)',
-                    backdropFilter: 'blur(10px)',
-                    borderRadius: 3,
-                    border: '1px solid rgba(255, 255, 255, 0.2)',
-                    color: 'white',
-                  },
-                }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    '& fieldset': {
-                      border: 'none',
-                    },
-                  },
-                }}
-              />
-            </Box>
+    <section className="home-artists-section">
+      <SectionHeading title="Meet the artists" description={catalogArtists.length ? 'From the Artist Hub community.' : 'Get to know the artists in this layout preview.'} to="/artists" action="All artists" />
+      <div className="home-artist-grid">{artists.map((artist, index) => {
+        const name = artistName(artist);
+        const preview = previewArtists.find(item => item.id === artist.username || item.id === artist.id);
+        const target = preview ? '/music?artist=' + preview.id : '/artists?search=' + encodeURIComponent(artist.username || name);
+        return <Link to={target} className="home-artist-tile" key={artist._id || artist.id}>
+          <div className="home-artist-avatar" style={{ '--tile-color': preview?.color || previewArtists[index]?.color || '#b59aff' }}>
+            {artist.profileImage ? <img src={artist.profileImage} alt="" loading="lazy" /> : <span>{name.split(/[ _]/).map(part => part[0]).slice(0, 2).join('').toUpperCase()}</span>}
+          </div><div><strong>{name}</strong><span>{artist.artistProfile?.genre?.slice(0, 2).join(' · ') || artist.genre || 'Independent artist'}</span></div><ArrowOutward />
+        </Link>;
+      })}</div>
+    </section>
 
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center">
-              <Button
-                variant="contained"
-                size="large"
-                onClick={() => navigate('/music')}
-                startIcon={<MusicNote />}
-                sx={{
-                  px: 4,
-                  py: 1.5,
-                  background: 'linear-gradient(45deg, #8A2BE2, #00D4FF)',
-                  '&:hover': {
-                    background: 'linear-gradient(45deg, #7B1FA2, #0099CC)',
-                  },
-                }}
-              >
-                Explore Music
-              </Button>
-              <Button
-                variant="outlined"
-                size="large"
-                onClick={() => navigate('/shop')}
-                startIcon={<Storefront />}
-                sx={{
-                  px: 4,
-                  py: 1.5,
-                  borderColor: 'rgba(255, 255, 255, 0.3)',
-                  color: 'white',
-                  '&:hover': {
-                    borderColor: 'white',
-                    background: 'rgba(255, 255, 255, 0.1)',
-                  },
-                }}
-              >
-                Shop Merch
-              </Button>
-            </Stack>
-          </motion.div>
-        </Box>
-      </Box>
+    <section className="home-editorial-section">
+      <Tabs value={activeTab} onChange={(_, value) => setActiveTab(value)} variant="scrollable" scrollButtons="auto" aria-label="Homepage content" className="home-content-tabs">
+        {tabs.map(tab => <Tab key={tab.value} value={tab.value} label={tab.label} id={'home-tab-' + tab.value} aria-controls={'home-panel-' + tab.value} />)}
+      </Tabs>
+      <div role="tabpanel" id={'home-panel-' + activeTab} aria-labelledby={'home-tab-' + activeTab} className="home-content-panel">
+        {activeTab === 'featured' && <FeaturedContent />}
+        {activeTab === 'latest' && <><div className="home-panel-heading"><div><h3>From the inner circle.</h3><p>Sample community posts, including anything you shared in this preview.</p></div><Link className="text-action" to="/feed">Join the conversation <ArrowForward /></Link></div>
+          <div className="home-posts-grid">{posts.slice(0, 3).map(post => <CommunityPost post={post} key={post.id} />)}</div></>}
+        {activeTab === 'platforms' && <MusicIntegrations />}
+      </div>
+    </section>
 
-      {/* Platform Stats */}
-      <Grid container spacing={3} sx={{ mb: 6 }}>
-        {[
-          {
-            label: 'Active Artists',
-            value: stats.totalArtists.toLocaleString(),
-            icon: <Mic sx={{ fontSize: 40 }} />,
-            color: '#8A2BE2',
-          },
-          {
-            label: 'Products Listed',
-            value: stats.totalProducts.toLocaleString(),
-            icon: <Album sx={{ fontSize: 40 }} />,
-            color: '#00D4FF',
-          },
-          {
-            label: 'Community Members',
-            value: stats.activeUsers.toLocaleString(),
-            icon: <Groups sx={{ fontSize: 40 }} />,
-            color: '#00CC88',
-          },
-          {
-            label: 'Recent Sales',
-            value: `${stats.recentSales}+`,
-            icon: <LocalFireDepartment sx={{ fontSize: 40 }} />,
-            color: '#FF4D4D',
-          },
-        ].map((stat, index) => (
-          <Grid item xs={6} md={3} key={index}>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-            >
-              <Card
-                sx={{
-                  p: 3,
-                  textAlign: 'center',
-                  background: 'linear-gradient(145deg, #1A1A2E 0%, #16213E 100%)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                }}
-              >
-                <Box
-                  sx={{
-                    width: 60,
-                    height: 60,
-                    borderRadius: '50%',
-                    background: `linear-gradient(45deg, ${stat.color}, ${stat.color}80)`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    mx: 'auto',
-                    mb: 2,
-                  }}
-                >
-                  {stat.icon}
-                </Box>
-                <Typography variant="h3" className="gradient-text" sx={{ mb: 1 }}>
-                  {stat.value}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {stat.label}
-                </Typography>
-              </Card>
-            </motion.div>
-          </Grid>
-        ))}
-      </Grid>
+    <section className="home-trending-section">
+      <SectionHeading title="Trending Now" description={trending.length ? 'Popular in the saved catalog, ordered by recorded sales.' : 'A few preview picks from the music and merch collections.'} to="/shop?artist=all" action="Explore the shop" />
+      {catalogLoading ? <div className="home-trending-grid" aria-label="Loading catalog" role="status">{[0, 1, 2, 3].map(item => <div key={item} className="home-card-skeleton" />)}</div> :
+        trending.length ? <div className="home-trending-grid">{trending.map(product => <TrendingCard product={product} key={product._id} />)}</div> : <PreviewTrending />}
+      {catalogError && <div className="home-catalog-notice" role="status"><span>Some live catalog data couldn’t load. Preview content is available.</span><button onClick={() => setRetry(retry + 1)}>Retry catalog</button></div>}
+    </section>
 
-      {/* Featured Artists */}
-      <Box sx={{ mb: 8 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
-          <Typography variant="h3">
-            Featured Artists
-          </Typography>
-          <Button
-            endIcon={<NavigateNext />}
-            onClick={() => navigate('/artists')}
-            sx={{ color: 'primary.main' }}
-          >
-            View All
-          </Button>
-        </Box>
-
-        <Grid container spacing={3}>
-          {featuredArtists.map((artist, index) => (
-            <Grid item xs={12} sm={6} md={4} key={artist._id || index}>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
-                <Card
-                  sx={{
-                    position: 'relative',
-                    overflow: 'hidden',
-                    cursor: 'pointer',
-                    height: '100%',
-                    background: 'linear-gradient(145deg, #1A1A2E 0%, #16213E 100%)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                    '&:hover': {
-                      transform: 'translateY(-8px)',
-                      transition: 'transform 0.3s ease',
-                    },
-                  }}
-                  onClick={() => navigate(`/artist/${artist._id || artist.id}`)}
-                >
-                  {artist.featured && (
-                    <Chip
-                      label="Featured"
-                      color="primary"
-                      size="small"
-                      sx={{
-                        position: 'absolute',
-                        top: 16,
-                        right: 16,
-                        zIndex: 1,
-                      }}
-                    />
-                  )}
-                  <CardMedia
-                    component="img"
-                    height="200"
-                    image={getSafeImageUrl(artist.profileImage, 'artist')}
-                    alt={artist.username}
-                    sx={{
-                      objectFit: 'cover',
-                      borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                    }}
-                  />
-                  <CardContent>
-                    <Typography variant="h5" gutterBottom>
-                      {artist.username}
-                    </Typography>
-                    <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
-                      {artist.artistProfile?.genre?.slice(0, 3).map((genre, idx) => (
-                        <Chip
-                          key={idx}
-                          label={genre}
-                          size="small"
-                          variant="outlined"
-                        />
-                      ))}
-                    </Box>
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{
-                        mb: 2,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {artist.artistProfile?.bio || 'No bio available'}
-                    </Typography>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <People fontSize="small" />
-                        <Typography variant="body2" color="text.secondary">
-                          {artist.followers?.toLocaleString() || '0'} followers
-                        </Typography>
-                      </Box>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleFollowArtist(artist._id);
-                        }}
-                      >
-                        {artist.isFollowing ? 'Following' : 'Follow'}
-                      </Button>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            </Grid>
-          ))}
-        </Grid>
-      </Box>
-
-      {/* Trending Products */}
-      <Box sx={{ mb: 8 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
-          <LocalFireDepartment sx={{ fontSize: 40, color: '#FF4D4D' }} />
-          <Typography variant="h3">Trending Now</Typography>
-        </Box>
-
-        <Grid container spacing={3}>
-          {trendingProducts.length > 0 ? (
-            trendingProducts.slice(0, 6).map((product, index) => (
-              <Grid item xs={12} sm={6} md={4} lg={2} key={product._id || index}>
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                >
-                  <Card
-                    sx={{
-                      position: 'relative',
-                      height: '100%',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      background: 'linear-gradient(145deg, #1A1A2E 0%, #16213E 100%)',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                    }}
-                  >
-                    <Box sx={{ position: 'relative' }}>
-                      <CardMedia
-                        component="img"
-                        height="160"
-                        image={getSafeImageUrl(product.images?.[0]?.url, product.category)}
-                        alt={product.name}
-                        sx={{
-                          objectFit: 'cover',
-                          borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                        }}
-                      />
-                      <IconButton
-                        size="small"
-                        sx={{
-                          position: 'absolute',
-                          top: 8,
-                          right: 8,
-                          background: 'rgba(0,0,0,0.6)',
-                          '&:hover': { background: 'rgba(0,0,0,0.8)' },
-                        }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleProductLike(product._id);
-                        }}
-                      >
-                        <FavoriteBorder sx={{ fontSize: 16 }} />
-                      </IconButton>
-                    </Box>
-                    <CardContent sx={{ flexGrow: 1, p: 2 }}>
-                      <Typography variant="subtitle1" gutterBottom noWrap>
-                        {product.name}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary" gutterBottom>
-                        by {product.artist?.username || 'Artist'}
-                      </Typography>
-                      <Chip
-                        label={product.category}
-                        size="small"
-                        sx={{ mb: 1 }}
-                      />
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 'auto' }}>
-                        <Typography variant="h6" color="primary.main">
-                          ${product.price?.toFixed(2) || '0.00'}
-                        </Typography>
-                        <IconButton
-                          size="small"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleAddToCart(product._id);
-                          }}
-                        >
-                          <ShoppingCart />
-                        </IconButton>
-                      </Box>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              </Grid>
-            ))
-          ) : (
-            <Grid item xs={12}>
-              <Alert severity="info">
-                No trending products available at the moment.
-              </Alert>
-            </Grid>
-          )}
-        </Grid>
-      </Box>
-
-      {/* Featured Posts Section */}
-      <Box sx={{ mb: 8 }}>
-        <Tabs
-          value={activeTab}
-          onChange={handleTabChange}
-          sx={{
-            mb: 4,
-            '& .MuiTabs-indicator': {
-              background: 'linear-gradient(45deg, #8A2BE2, #00D4FF)',
-            },
-          }}
-        >
-          <Tab label="Latest Posts" icon={<AccessTime />} iconPosition="start" />
-          <Tab label="Featured Content" icon={<Star />} iconPosition="start" />
-          <Tab label="Spotify Integration" icon={<Equalizer />} iconPosition="start" />
-        </Tabs>
-
-        {activeTab === 0 && (
-          <Grid container spacing={3}>
-            {latestPosts.slice(0, 3).map((post, index) => (
-              <Grid item xs={12} md={4} key={post._id || index}>
-                <Card
-                  sx={{
-                    height: '100%',
-                    background: 'linear-gradient(145deg, #1A1A2E 0%, #16213E 100%)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}
-                >
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-                      <Avatar
-                        src={post.artist?.profileImage}
-                        alt={post.artist?.username}
-                      />
-                      <Box>
-                        <Typography variant="subtitle1">
-                          {post.artist?.username}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {new Date(post.createdAt).toLocaleDateString()}
-                        </Typography>
-                      </Box>
-                      <Chip
-                        label={post.platform}
-                        size="small"
-                        sx={{ ml: 'auto' }}
-                      />
-                    </Box>
-                    <Typography
-                      variant="body1"
-                      sx={{ mb: 2, minHeight: 60 }}
-                    >
-                      {post.content}
-                    </Typography>
-                    <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-                      <IconButton
-                        size="small"
-                        onClick={() => handlePostLike(post._id)}
-                      >
-                        <FavoriteBorder />
-                        <Typography variant="caption" sx={{ ml: 1 }}>
-                          {post.metadata?.likes || 0}
-                        </Typography>
-                      </IconButton>
-                      <IconButton size="small">
-                        <Share />
-                      </IconButton>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        )}
-
-        {activeTab === 1 && (
-          <Grid container spacing={3}>
-            {featuredProducts.slice(0, 3).map((product, index) => (
-              <Grid item xs={12} md={4} key={product._id}>
-                <Card
-                  sx={{
-                    height: '100%',
-                    background: 'linear-gradient(145deg, #1A1A2E 0%, #16213E 100%)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}
-                  onClick={() => navigate(`/product/${product._id}`)}
-                >
-                  <CardMedia
-                    component="img"
-                    height="200"
-                    image={getSafeImageUrl(product.images?.[0]?.url, product.category)}
-                    alt={product.name}
-                    sx={{ objectFit: 'cover' }}
-                  />
-                  <CardContent>
-                    <Typography variant="h6" gutterBottom>
-                      {product.name}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{
-                        mb: 2,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      {product.description}
-                    </Typography>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Typography variant="h6" color="primary.main">
-                        ${product.price?.toFixed(2)}
-                      </Typography>
-                      <Button
-                        variant="contained"
-                        size="small"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleAddToCart(product._id);
-                        }}
-                      >
-                        Add to Cart
-                      </Button>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        )}
-
-        {activeTab === 2 && spotifyData && (
-          <Card
-            sx={{
-              background: 'linear-gradient(145deg, #1A1A2E 0%, #16213E 100%)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              p: 3,
-            }}
-          >
-            <Grid container spacing={4} alignItems="center">
-              <Grid item xs={12} md={4}>
-                <CardMedia
-                  component="img"
-                  image={spotifyData.artist?.images?.[0]?.url || generateAvatar(spotifyData.artist?.name)}
-                  alt={spotifyData.artist?.name}
-                  sx={{
-                    borderRadius: 2,
-                    width: '100%',
-                    height: 'auto',
-                  }}
-                />
-              </Grid>
-              <Grid item xs={12} md={8}>
-                <Typography variant="h4" gutterBottom>
-                  Featured on Spotify: {spotifyData.artist?.name}
-                </Typography>
-                <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
-                  {spotifyData.artist?.genres?.slice(0, 3).map((genre, idx) => (
-                    <Chip key={idx} label={genre} size="small" />
-                  ))}
-                </Box>
-                <Typography variant="body1" color="text.secondary" gutterBottom>
-                  {spotifyData.artist?.followers?.total?.toLocaleString()} monthly listeners
-                </Typography>
-                <Typography variant="h6" sx={{ mt: 3, mb: 2 }}>
-                  Top Tracks:
-                </Typography>
-                {spotifyData.topTracks?.tracks?.slice(0, 3).map((track, idx) => (
-                  <Box
-                    key={idx}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 2,
-                      p: 1,
-                      borderRadius: 1,
-                      background: 'rgba(255, 255, 255, 0.05)',
-                      mb: 1,
-                    }}
-                  >
-                    <Typography variant="body2" sx={{ minWidth: 30 }}>
-                      {idx + 1}.
-                    </Typography>
-                    <Typography variant="body1" sx={{ flexGrow: 1 }}>
-                      {track.name}
-                    </Typography>
-                    <IconButton size="small">
-                      <PlayArrow />
-                    </IconButton>
-                  </Box>
-                ))}
-              </Grid>
-            </Grid>
-          </Card>
-        )}
-      </Box>
-
-      {/* Call to Action */}
-      <Box
-        sx={{
-          textAlign: 'center',
-          p: 6,
-          borderRadius: 4,
-          background: 'linear-gradient(135deg, rgba(138,43,226,0.1) 0%, rgba(0,212,255,0.1) 100%)',
-          border: '1px solid rgba(255,255,255,0.1)',
-          mb: 4,
-        }}
-      >
-        <Typography variant="h3" gutterBottom>
-          Ready to Share Your Art?
-        </Typography>
-        <Typography variant="body1" sx={{ mb: 4, color: 'text.secondary', maxWidth: '600px', mx: 'auto' }}>
-          Join thousands of artists connecting with fans worldwide. Sell your music,
-          merch, and exclusive content directly to your supporters.
-        </Typography>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center">
-          <Button
-            variant="contained"
-            size="large"
-            onClick={() => navigate(isAuthenticated ? '/dashboard' : '/register')}
-            sx={{
-              px: 6,
-              py: 1.5,
-              background: 'linear-gradient(45deg, #8A2BE2, #00D4FF)',
-              '&:hover': {
-                background: 'linear-gradient(45deg, #7B1FA2, #0099CC)',
-              },
-            }}
-          >
-            {isAuthenticated ? 'Go to Dashboard' : 'Get Started Free'}
-          </Button>
-          <Button
-            variant="outlined"
-            size="large"
-            onClick={() => navigate('/about')}
-          >
-            Learn More
-          </Button>
-        </Stack>
-      </Box>
-    </Container>
-  );
-};
-
-export default HomePage;
+    <section className="home-community-callout"><div><span className="eyebrow">MAKE YOURSELF AT HOME</span><h2>Good music travels.<br />Great communities stay.</h2><p>Share what’s on repeat, hear how it was made, and connect with the people behind it.</p>
+      <Link className="primary-action" to="/feed">Step into the community <ArrowForward /></Link></div>
+      <div className="home-community-note"><span>STUDIO NOTES</span><blockquote>“Dusty samples or clean synths? Tell me what you want to hear next.”</blockquote><div className="home-note-author"><span className="artist-avatar">NR</span><div><strong>Nova Rhythm</strong><span>Sample community conversation</span></div></div></div>
+    </section>
+  </div>;
+}

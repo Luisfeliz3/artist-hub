@@ -18,7 +18,7 @@ const selectedArtist = params => {
 const money = value => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
 const time = value => Math.floor(value / 60) + ':' + String(Math.floor(value % 60)).padStart(2, '0');
 
-function Artwork({ release, small = false }) {
+export function Artwork({ release, small = false }) {
   return <div className={'release-art ' + release.palette + (small ? ' small' : '')}>
     <div className="art-orbit" />
     {!small && <><span className="art-artist">{artistFor(release.artist).name}</span>
@@ -75,10 +75,10 @@ function PlatformLinks({ release }) {
   </div>;
 }
 
-function ReleaseCard({ release }) {
+export function ReleaseCard({ release }) {
   const { play, track, playing } = useDiscover();
   const active = track?.id === release.id && playing;
-  return <article className="release-card">
+  return <article className="release-card" id={"release-" + release.id}>
     <div className="release-cover"><Artwork release={release} />
       <button className="cover-play" aria-label={(active ? 'Pause ' : 'Play demo preview for ') + release.title} onClick={() => play(release)}>
         {active ? <Pause /> : <PlayArrow />}</button></div>
@@ -193,7 +193,7 @@ export function ShopPage() {
   </PageShell>;
 }
 
-function CommunityPost({ post }) {
+export function CommunityPost({ post }) {
   const { setPosts } = useDiscover();
   const [liked, setLiked] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -205,7 +205,7 @@ function CommunityPost({ post }) {
     setPosts(current => current.map(item => item.id === post.id ? { ...item, comments: [...item.comments, { author: 'You', text: comment.trim() }] } : item));
     setComment('');
   }
-  return <article className="community-post"><header><div className="artist-avatar" style={{ '--artist-color': post.role === 'Artist' ? artist.color : '#b3b4c7' }}>{post.author.split(' ').map(part => part[0]).slice(0, 2).join('')}</div>
+  return <article className="community-post" id={post.id}><header><div className="artist-avatar" style={{ '--artist-color': post.role === 'Artist' ? artist.color : '#b3b4c7' }}>{post.author.split(' ').map(part => part[0]).slice(0, 2).join('')}</div>
     <div><strong>{post.author} {post.role === 'Artist' && <CheckCircle className="verified-icon" />}</strong><span>{post.role} · {post.time}</span></div><span className="post-topic">{post.topic}</span></header>
     <p className="post-copy">{post.content}</p>{post.image && <img className="post-photo" src={post.image} alt="Behind the scenes in a recording studio" loading="lazy" />}
     <footer><button className={liked ? 'liked' : ''} aria-pressed={liked} onClick={() => setLiked(!liked)}>{liked ? <Favorite /> : <FavoriteBorder />}{post.likes + (liked ? 1 : 0)}</button>

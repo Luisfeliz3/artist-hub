@@ -40,6 +40,7 @@ export function DiscoverProvider({ children }) {
 
   return (
     <DiscoverContext.Provider value={{ track, playing, progress, duration, play, bag, setBag, addToBag, posts, setPosts,
+      pause: () => audio.current.pause(),
       seek: value => { audio.current.currentTime = value; setProgress(value); } }}>
       {children}
       <audio ref={audio} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}

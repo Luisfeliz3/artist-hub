@@ -63,8 +63,10 @@ const Layout = () => {
   const artistQuery = new URLSearchParams(location.search).get("artist");
   const navigateSection = path => navigate(path + (artistQuery && ["/music", "/shop", "/feed"].includes(path) ? "?artist=" + encodeURIComponent(artistQuery) : ""));
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [location.pathname]);
+    const target = location.hash && document.getElementById(location.hash.slice(1));
+    if (target) target.scrollIntoView({ block: 'start', behavior: 'auto' });
+    else window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [location.pathname, location.hash]);
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
