@@ -896,6 +896,10 @@ const ProfilePage = () => {
                           <Lock sx={{ mr: 1 }} />
                           Change Password
                         </MenuItem>
+                        <MenuItem onClick={() => { handleMenuClose(); navigate('/connections'); }}>
+                          <YouTube sx={{ mr: 1 }} />
+                          Connected accounts
+                        </MenuItem>
                         <MenuItem onClick={() => navigate('/settings')}>
                           <Settings sx={{ mr: 1 }} />
                           Settings

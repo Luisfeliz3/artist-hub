@@ -279,6 +279,9 @@ const Layout = () => {
                         Artist Dashboard
                       </MenuItem>
                     )}
+                    <MenuItem onClick={() => { handleMenuClose(); navigate('/connections'); }}>
+                      Connected accounts
+                    </MenuItem>
                     <MenuItem onClick={() => navigate('/profile')}>
                       <ListItemIcon>
                         <AccountCircle fontSize="small" />

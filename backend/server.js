@@ -53,6 +53,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/social', socialRoutes);
 app.use('/api/music', musicRoutes);
+app.use('/api/youtube', require('./routes/youtube'));
 app.use('/api/seed', seedRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/artists', artistsRoutes);

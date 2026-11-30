@@ -23,6 +23,7 @@ import GoogleCallbackPage from './pages/GoogleCallbackPage';
 // import DashboardPage from './pages/DashboardPage';
 // import CartPage from './pages/CartPage';
 import ProfilePage from './pages/ProfilePage';
+import ConnectionsPage from './pages/ConnectionsPage';
 
 // Redux
 import { fetchCurrentUser, selectIsAuthenticated, selectAuthLoading } from './redux/slices/authSlice';
@@ -125,6 +126,7 @@ function AppRoutes() {
         <Route path="/auth/callback" element={<GoogleCallbackPage />} />
 
         {/* Protected Routes */}
+        <Route path="/connections" element={<ProtectedRoute><ConnectionsPage /></ProtectedRoute>} />
         <Route path="/checkout" element={
           <ProtectedRoute>
             {/* <CheckoutPage /> */}
