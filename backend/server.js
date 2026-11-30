@@ -47,6 +47,7 @@ const statsRoutes = require('./routes/stats');
 const artistsRoutes = require('./routes/artist');
 
 // API Routes
+app.use('/api/search', require('./routes/search'));
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/products', productRoutes);

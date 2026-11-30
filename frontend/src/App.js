@@ -10,6 +10,8 @@ import Layout from './components/layout/Layout';
 
 // Page Components
 import HomePage from './pages/HomePage';
+import { MusicPage, ShopPage, CommunityPage, SearchPage } from './pages/DiscoverPages';
+import { DiscoverProvider } from './components/discover/DiscoverProvider';
 // import ArtistProfile from './pages/ArtistProfile';
 import ArtistsPage from './pages/ArtistsPage';
 // import ShopPage from './pages/ShopPage';
@@ -101,9 +103,11 @@ function AppRoutes() {
       <Route path="/" element={<Layout />}>
         <Route index element={<HomePage />} />
         {/* <Route path="artist/:id" element={<ArtistProfile />} /> */}
-        {/* <Route path="shop" element={<ShopPage />} /> */}
+        <Route path="shop" element={<ShopPage />} />
+        <Route path="music" element={<MusicPage />} />
+        <Route path="search" element={<SearchPage />} />
         <Route path="/artists" element={<ArtistsPage />} />
-        {/* <Route path="feed" element={<SocialFeed />} /> */}
+        <Route path="feed" element={<CommunityPage />} />
         {/* <Route path="cart" element={<CartPage />} /> */}
         
         {/* Auth Routes */}
@@ -168,7 +172,7 @@ function App() {
               },
             }}
           />
-          <AppRoutes />
+          <DiscoverProvider><AppRoutes /></DiscoverProvider>
         </PersistGate>
       </Provider>
     </Router>

@@ -248,7 +248,7 @@ const HomePage = () => {
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
+      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -402,12 +402,16 @@ const HomePage = () => {
               <TextField
                 fullWidth
                 placeholder="Search artists, music, or products..."
+                inputProps={{ "aria-label": "Search artists, music, or products", maxLength: 100 }}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 InputProps={{
                   startAdornment: (
-                    <InputAdornment position="start">
-                      <Search />
+                    <InputAdornment position="start"><Search /></InputAdornment>
+                  ),
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton type="submit" aria-label="Search Artist Hub" sx={{ color: '#d2bfff' }}><ArrowForward /></IconButton>
                     </InputAdornment>
                   ),
                   sx: {

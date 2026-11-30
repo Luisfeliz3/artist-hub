@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { 
   AppBar, 
   Toolbar, 
@@ -19,7 +19,6 @@ import {
   Button,
   useMediaQuery,
   useTheme,
-  CircularProgress,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -51,6 +50,7 @@ import {
   
   selectFavoritesCount,
 } from '../../redux/slices/favoritesSlice';
+import { MiniPlayer } from '../../pages/DiscoverPages';
 import { fetchCart } from '../../redux/slices/cartSlice';
 import { fetchFavorites } from '../../redux/slices/favoritesSlice';
 
@@ -59,6 +59,13 @@ const Layout = () => {
   const [anchorEl, setAnchorEl] = useState(null);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const artistQuery = new URLSearchParams(location.search).get("artist");
+  const navigateSection = path => navigate(path + (artistQuery && ["/music", "/shop", "/feed"].includes(path) ? "?artist=" + encodeURIComponent(artistQuery) : ""));
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [location.pathname]);
+
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
  
@@ -120,7 +127,7 @@ const Layout = () => {
               button
               key={item.text}
               onClick={() => {
-                navigate(item.path);
+                navigateSection(item.path);
                 setDrawerOpen(false);
               }}
               sx={{
@@ -159,6 +166,7 @@ const Layout = () => {
               {isMobile && (
                 <IconButton
                   color="inherit"
+                  aria-label="Open navigation"
                   onClick={() => setDrawerOpen(true)}
                   sx={{ mr: 1 }}
                 >
@@ -183,10 +191,14 @@ const Layout = () => {
                 {menuItems.map((item) => (
                   <Button
                     key={item.text}
+                    aria-current={location.pathname === item.path ? 'page' : undefined}
                     startIcon={item.icon}
-                    onClick={() => navigate(item.path)}
+                    onClick={() => navigateSection(item.path)}
                     sx={{
-                      color: 'text.secondary',
+                      whiteSpace: 'nowrap',
+                      px: { md: 1.5, lg: 3 },
+                      color: location.pathname === item.path ? '#d7c7ff' : 'text.secondary',
+                      background: location.pathname === item.path ? '#b59aff14' : 'transparent',
                       '&:hover': {
                         color: 'primary.main',
                         background: 'rgba(138, 43, 226, 0.1)',
@@ -200,12 +212,14 @@ const Layout = () => {
             )}
 
             {/* Right Section */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <IconButton color="inherit">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0, md: 2 } }}>
+              <IconButton color="inherit" aria-label="Search Artist Hub" onClick={() => navigate("/search")}>
                 <Search />
               </IconButton>
               <IconButton 
                 color="inherit"
+                aria-label="Favorites"
+                sx={{ display: { xs: 'none', lg: 'inline-flex' } }}
                 onClick={() => navigate('/favorites')}
               >
                 <Badge badgeContent={favoritesCount} color="error">
@@ -214,13 +228,15 @@ const Layout = () => {
               </IconButton>
               <IconButton 
                 color="inherit"
+                aria-label="Cart"
+                sx={{ display: { xs: 'none', lg: 'inline-flex' } }}
                 onClick={() => navigate('/cart')}
               >
                 <Badge badgeContent={cartItemsCount} color="error">
                   <ShoppingBag />
                 </Badge>
               </IconButton>
-              <IconButton color="inherit">
+              <IconButton color="inherit" aria-label="Notifications" sx={{ display: { xs: "none", lg: "inline-flex" } }}>
                 <Badge badgeContent={5} color="error">
                   <Notifications />
                 </Badge>
@@ -280,7 +296,7 @@ const Layout = () => {
                   <Button
                     variant="outlined"
                     onClick={() => navigate('/login')}
-                    sx={{ borderColor: 'rgba(255, 255, 255, 0.2)' }}
+                    sx={{ borderColor: 'rgba(255, 255, 255, 0.2)', minWidth: 0, px: { xs: 1.5, md: 3 }, fontSize: { xs: 12, md: 14 } }}
                   >
                     Login
                   </Button>
@@ -289,6 +305,7 @@ const Layout = () => {
                     onClick={() => navigate('/register')}
                     sx={{
                       background: 'linear-gradient(45deg, #8A2BE2, #00D4FF)',
+                      display: { xs: 'none', sm: 'inline-flex' },
                     }}
                   >
                     Sign Up
@@ -305,6 +322,7 @@ const Layout = () => {
       <Box component="main" sx={{ pt: { xs: 8, sm: 10 } }}>
         <Outlet />
       </Box>
+      <MiniPlayer />
     </Box>
   );
 };

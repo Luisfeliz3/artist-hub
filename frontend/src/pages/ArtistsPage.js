@@ -113,7 +113,7 @@ const ArtistsPage = () => {
   const location = useLocation();
   
   // State
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => new URLSearchParams(location.search).get('search') || '');
   const [activeTab, setActiveTab] = useState(0);
   const [expandedArtist, setExpandedArtist] = useState(null);
   const [selectedGenres, setSelectedGenres] = useState([]);
@@ -127,6 +127,10 @@ const ArtistsPage = () => {
   const isLoading = reduxUseSelector(selectArtistsLoading);
   const filters = reduxUseSelector(selectArtistsFilters);
   const pagination = reduxUseSelector(selectArtistsPagination);
+
+  useEffect(() => {
+    setSearchTerm(new URLSearchParams(location.search).get('search') || '');
+  }, [location.search]);
 
   // Available genres from backend
   const availableGenres = [
