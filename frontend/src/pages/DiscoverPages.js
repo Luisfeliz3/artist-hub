@@ -306,7 +306,7 @@ export function SearchPage() {
       {!count && <EmptyState title="No matches yet." text="Try a shorter name or another spelling. Search checks the saved MongoDB catalog." />}
       {groups.filter(group => filter === 'All results' || filter === group.label).map(group => <section key={group.key} className="search-group">
         {!!results[group.key]?.length && <><div className="section-title"><h2>{group.label}</h2><span>{results[group.key].length}</span></div><div className="search-results-grid">
-          {results[group.key].map(item => <button className="search-result" key={item._id} onClick={() => setDetail({ ...item, group: group.key })}>
+          {results[group.key].map(item => <button className="search-result" key={item._id} onClick={() => item.publicPath ? navigate(item.publicPath) : setDetail({ ...item, group: group.key })}>
             <div className="result-art">{item.profileImage || item.images?.[0]?.url ? <img alt="" src={item.profileImage || item.images[0].url} /> : group.key === 'artists' ? <Headphones /> : group.key === 'posts' ? <ChatBubbleOutline /> : <MusicNote />}</div>
             <div><strong>{item.artistProfile?.stageName || item.username || item.name || item.title || 'Community post'}</strong><span>{item.artist?.username || item.artistProfile?.genre?.join(' · ') || item.platform || item.category || 'Artist'}</span>
               <p>{(item.description || item.bio || item.content || '').slice(0, 120)}</p></div><ArrowOutward /></button>)}</div></>}

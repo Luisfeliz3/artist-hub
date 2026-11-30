@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useArtist } from '../components/discover/ArtistProvider';
 import { ArrowOutward, CheckCircle, LinkOff, Refresh, YouTube } from '@mui/icons-material';
 import api from '../services/api';
 import './discover.css';
@@ -17,6 +18,16 @@ const errors = {
 const count = value => value == null ? 'Unavailable' : new Intl.NumberFormat('en-US').format(Number(value));
 
 export default function ConnectionsPage() {
+  const { reload: reloadArtist, published } = useArtist();
+  const navigate = useNavigate();
+  async function publishArtist() {
+    setBusy(true); setError('');
+    try {
+      await api.post('/artist-pages/mellavoss', {}, { timeout: 65000 });
+      await reloadArtist(); navigate('/artist/mellavoss');
+    } catch (err) { setError(err.response?.data?.message || 'Could not create the artist page. Please retry.'); }
+    finally { setBusy(false); }
+  }
   const [connection, setConnection] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -104,6 +115,7 @@ export default function ConnectionsPage() {
       </>}
       <div className="connection-permission"><CheckCircle /><p>Read-only access. Artist Hub can view your YouTube account information, including private video metadata. This page shows channel totals and recent videos only to you. It cannot upload, edit, or delete videos. Disconnect here to remove stored access, or <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">manage Google permissions</a>.</p></div>
     </section>
+    {channel?.id === 'UCWLSsMmy8cgs_7aId-tm4Kw' && <section className="youtube-connection" style={{ marginTop: 24 }}><h2>MellaVoss on Artist Hub</h2><p>Create the public artist identity from this verified channel. Only public channel information will appear on the artist page. Private videos stay in this connection dashboard.</p>{published ? <Link className="primary-action" to="/artist/mellavoss">View artist profile</Link> : <button className="primary-action" disabled={busy} onClick={publishArtist}>Use MellaVoss across Artist Hub</button>}</section>}
     {channel && <section className="connected-videos"><div className="connection-video-heading"><h2>Recent uploads</h2><span>From your connected channel</span></div>
       {connection.videosUnavailable ? <p role="status">Your channel totals loaded, but recent uploads are temporarily unavailable. Try Refresh.</p> : connection.videos.length ? <div className="youtube-video-grid">{connection.videos.map(video => <article key={video.id}>
         <a className="youtube-video-art" href={video.url} target="_blank" rel="noreferrer">{video.image && <img src={video.image} alt="" loading="lazy" referrerPolicy="no-referrer" />}<span><YouTube />Watch on YouTube</span></a>

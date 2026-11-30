@@ -2,6 +2,7 @@ const express = require('express');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const SocialPost = require('../models/SocialPost');
+const ArtistPage = require('../models/ArtistPage');
 
 const router = express.Router();
 
@@ -19,6 +20,11 @@ router.get('/', async (req, res) => {
       isActive: { $ne: false },
       $or: [{ username: pattern }, { 'artistProfile.stageName': pattern }, { bio: pattern }, { 'artistProfile.genre': pattern }],
     }).select('_id username profileImage artistProfile.stageName artistProfile.genre bio').limit(20).lean();
+    const artistPages = await ArtistPage.find({ $or: [{ name: pattern }, { slug: pattern }, { bio: pattern }, { genre: pattern }] })
+      .select('_id slug name bio genre profileImage').limit(20).lean();
+    const publicArtists = artistPages.map(page => ({ _id: page._id, username: page.slug, bio: page.bio,
+      profileImage: page.profileImage, publicPath: '/artist/' + page.slug,
+      artistProfile: { stageName: page.name, genre: page.genre ? [page.genre] : [] } }));
     const artistIds = matchingArtists.map(artist => artist._id);
     const [products, posts] = await Promise.all([
       Product.find({
@@ -40,7 +46,7 @@ router.get('/', async (req, res) => {
       (product.category === 'digital' && /\b(album|single|ep)\b/i.test(product.name));
     return res.json({
       query: q,
-      artists: matchingArtists,
+      artists: [...publicArtists, ...matchingArtists],
       music: products.filter(isMusic),
       products: products.filter(product => !isMusic(product)),
       posts,

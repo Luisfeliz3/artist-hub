@@ -896,6 +896,10 @@ const ProfilePage = () => {
                           <Lock sx={{ mr: 1 }} />
                           Change Password
                         </MenuItem>
+                        <MenuItem onClick={() => { handleMenuClose(); navigate('/artist/mellavoss'); }}>
+                          <YouTube sx={{ mr: 1 }} />
+                          MellaVoss artist profile
+                        </MenuItem>
                         <MenuItem onClick={() => { handleMenuClose(); navigate('/connections'); }}>
                           <YouTube sx={{ mr: 1 }} />
                           Connected accounts

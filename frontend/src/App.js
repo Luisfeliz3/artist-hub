@@ -10,10 +10,12 @@ import Layout from './components/layout/Layout';
 
 // Page Components
 import HomePage from './pages/HomePage';
-import { MusicPage, ShopPage, CommunityPage, SearchPage } from './pages/DiscoverPages';
+import { SearchPage } from './pages/DiscoverPages';
+import { ArtistProfilePage, ArtistMusicPage as MusicPage, ArtistShopPage as ShopPage, ArtistCommunityPage as CommunityPage, ArtistDirectoryPage as ArtistsPage } from './pages/ArtistPages';
+import { ArtistProvider } from './components/discover/ArtistProvider';
 import { DiscoverProvider } from './components/discover/DiscoverProvider';
 // import ArtistProfile from './pages/ArtistProfile';
-import ArtistsPage from './pages/ArtistsPage';
+
 // import ShopPage from './pages/ShopPage';
 // import MusicPage from './pages/MusicPage';
 // import SocialFeed from './pages/SocialFeed';
@@ -105,6 +107,7 @@ function AppRoutes() {
         <Route index element={<HomePage />} />
         {/* <Route path="artist/:id" element={<ArtistProfile />} /> */}
         <Route path="shop" element={<ShopPage />} />
+        <Route path="artist/mellavoss" element={<ArtistProfilePage />} />
         <Route path="music" element={<MusicPage />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="/artists" element={<ArtistsPage />} />
@@ -174,7 +177,7 @@ function App() {
               },
             }}
           />
-          <DiscoverProvider><AppRoutes /></DiscoverProvider>
+          <ArtistProvider><DiscoverProvider><AppRoutes /></DiscoverProvider></ArtistProvider>
         </PersistGate>
       </Provider>
     </Router>

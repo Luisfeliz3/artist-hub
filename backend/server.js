@@ -58,6 +58,7 @@ app.use('/api/youtube', require('./routes/youtube'));
 app.use('/api/seed', seedRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/artists', artistsRoutes);
+app.use('/api/artist-pages', require('./routes/artistPages'));
 
 // Health check route
 app.get('/api/health', (req, res) => {
