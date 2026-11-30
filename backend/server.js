@@ -34,7 +34,8 @@ app.options('*', cors(corsOptions));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-app.use(logger("dev"));
+// OAuth callbacks carry short-lived authorization codes; keep them out of logs.
+app.use(logger("dev", { skip: req => ['/api/auth/google/callback', '/api/youtube/callback'].includes(req.path) }));
 
 // Import routes
 const authRoutes = require('./routes/auth');
