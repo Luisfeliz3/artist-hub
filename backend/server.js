@@ -10,7 +10,7 @@ const app = express();
 
 // Load environment variables
 if (process.env.NODE_ENV !== 'production') {
-  dotenv.config();
+  dotenv.config({ path: path.join(__dirname, '.env') });
 }
 
 connectDB();

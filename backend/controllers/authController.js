@@ -3,7 +3,8 @@ const jwt = require('jsonwebtoken');
 const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 
-const { randomBytes } = require('crypto');
+const GoogleLoginCode = require('../models/GoogleLoginCode');
+const { randomBytes, createHash } = require('crypto');
 const parseCookies = require('cookie-parser')();
 
 const clientURL = process.env.CLIENT_URL || 'http://localhost:3000';
@@ -130,7 +131,15 @@ exports.googleAuth = (req, res, next) => {
     return res.redirect(new URL('/login?error=google_unavailable', clientURL).href);
   }
 
+  const challenge = req.query.code_challenge;
+  if (challenge && !/^[A-Za-z0-9_-]{43}$/.test(challenge)) return res.sendStatus(400);
   const state = randomBytes(32).toString('hex');
+  if (challenge) {
+    const proof = jwt.sign({ state, challenge }, process.env.JWT_SECRET, { expiresIn: '10m' });
+    res.cookie('google_proof', proof, { ...googleCookie, maxAge: 600000 });
+  } else {
+    res.clearCookie('google_proof', googleCookie);
+  }
   res.cookie('google_state', state, { ...googleCookie, maxAge: 600000 });
   return passport.authenticate('google', { scope: ['profile', 'email'], state, session: false })(req, res, next);
 };
@@ -142,8 +151,35 @@ exports.googleCallback = (req, res, next) => {
     return res.redirect(failure);
   }
 
-  return passport.authenticate('google', { session: false }, (error, user) => {
+  let proof;
+  try {
+    if (req.cookies.google_proof) {
+      proof = jwt.verify(req.cookies.google_proof, process.env.JWT_SECRET);
+      if (proof.state !== req.query.state) return res.redirect(failure);
+    }
+  } catch {
+    return res.redirect(failure);
+  }
+  res.clearCookie('google_proof', googleCookie);
+
+  return passport.authenticate('google', { session: false }, async (error, user) => {
     if (error || !user) return res.redirect(failure);
+    if (proof) {
+      try {
+        const code = randomBytes(32).toString('hex');
+        await GoogleLoginCode.create({
+          codeHash: createHash('sha256').update(code).digest('hex'),
+          userId: user.id,
+          challenge: proof.challenge,
+          expiresAt: new Date(Date.now() + 60000),
+        });
+        const destination = new URL('/auth/callback', clientURL);
+        destination.hash = new URLSearchParams({ code }).toString();
+        return res.redirect(destination.href);
+      } catch {
+        return res.redirect(failure);
+      }
+    }
     const completion = jwt.sign({ userId: user.id, purpose: 'google-completion' }, process.env.JWT_SECRET, {
       expiresIn: '60s'
     });
@@ -155,8 +191,23 @@ exports.googleCallback = (req, res, next) => {
 exports.completeGoogleAuth = async (req, res) => {
   res.clearCookie('google_completion', googleCookie).set('Cache-Control', 'no-store');
   try {
-    const { userId, purpose } = jwt.verify(req.cookies.google_completion, process.env.JWT_SECRET);
-    if (purpose !== 'google-completion') return res.sendStatus(401);
+    let userId;
+    if (req.body.code) {
+      const { code, verifier } = req.body;
+      if (typeof code !== 'string' || !/^[a-f0-9]{64}$/.test(code) ||
+          typeof verifier !== 'string' || !/^[a-f0-9]{64}$/.test(verifier)) return res.sendStatus(401);
+      const record = await GoogleLoginCode.findOneAndDelete({
+        codeHash: createHash('sha256').update(code).digest('hex'),
+        challenge: createHash('sha256').update(verifier).digest('base64url'),
+        expiresAt: { $gt: new Date() },
+      });
+      if (!record) return res.sendStatus(401);
+      userId = record.userId;
+    } else {
+      const completion = jwt.verify(req.cookies.google_completion, process.env.JWT_SECRET);
+      if (completion.purpose !== 'google-completion') return res.sendStatus(401);
+      userId = completion.userId;
+    }
     const user = await User.findById(userId).select('-password');
     if (!user) return res.sendStatus(401);
     return res.json({ token: generateToken(user.id), user: { ...user.toObject(), id: user.id } });

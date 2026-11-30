@@ -14,8 +14,17 @@ export default function GoogleCallbackPage() {
     if (started.current) return;
     started.current = true;
 
+    const completion = new URLSearchParams(window.location.hash.slice(1)).get('code');
+    const verifier = sessionStorage.getItem('google_verifier');
+    sessionStorage.removeItem('google_verifier');
+    window.history.replaceState(null, '', window.location.pathname);
     const url = api.getUri({ url: '/auth/google/complete' });
-    fetch(url, { method: 'POST', credentials: 'include' })
+    fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: completion, verifier }),
+    })
       .then(response => {
         if (!response.ok) throw new Error('Google sign-in could not be completed');
         return response.json();

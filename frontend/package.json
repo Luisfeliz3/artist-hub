@@ -2,7 +2,7 @@
   "name": "frontend",
   "version": "0.1.0",
   "private": true,
-  "homepage" : ".",
+  "homepage": "/",
   "dependencies": {
     "@date-io/date-fns": "^3.2.1",
     "@emotion/react": "^11.14.0",
@@ -28,14 +28,14 @@
     "redux-persist": "^6.0.0"
   },
   "scripts": {
-   "start": "react-scripts start",
+    "start": "react-scripts start",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "lint": "eslint src --ext .js,.jsx",
     "lint:fix": "eslint src --ext .js,.jsx --fix",
     "type-check": "npx tsc --noEmit",
     "cleanModPak": "rm -rf node_modules package-lock.json",
-     "build": "node --max-old-space-size=256 `which react-scripts` build",
+    "build": "react-scripts build",
     "build:memory-optimized": "NODE_OPTIONS=\"--max-old-space-size=256\" react-scripts build"
   },
   "devDependencies": {

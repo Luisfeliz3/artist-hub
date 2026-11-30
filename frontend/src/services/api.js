@@ -4,12 +4,8 @@ import { authService } from './authService';
 
 // Determine API base URL based on environment
 const getBaseURL = () => {
-  // In production, use relative URL (same domain)
-  if (process.env.NODE_ENV === 'production') {
-    return '/api';
-  }
-  // In development, use the backend server
-  return process.env.REACT_APP_API_URL || 'http://localhost:3000/api';
+  return process.env.REACT_APP_API_URL ||
+    (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:3001/api');
 };
 
 // Create axios instance

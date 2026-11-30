@@ -32,7 +32,13 @@ export const loginWithGoogle = createAsyncThunk(
   'auth/google',
   async (_, { rejectWithValue }) => {
     try {
-      const url = api.getUri({ url: '/auth/google' });
+      const verifierBytes = crypto.getRandomValues(new Uint8Array(32));
+      const verifier = Array.from(verifierBytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+      const challenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      sessionStorage.setItem('google_verifier', verifier);
+      const url = api.getUri({ url: '/auth/google', params: { code_challenge: challenge } });
       const localAPI = process.env.NODE_ENV === 'development' && url.startsWith('/');
       window.location.assign(localAPI ? new URL(url, 'http://localhost:3001') : url);
     } catch (error) {
