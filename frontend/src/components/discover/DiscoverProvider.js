@@ -1,5 +1,6 @@
 import { createContext, useContext, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
+import { initialPosts } from '../../data/discover';
 
 const DiscoverContext = createContext(null);
 const demoAudio = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
@@ -11,7 +12,7 @@ export function DiscoverProvider({ children }) {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [bag, setBag] = useState([]);
-  const [posts, setPosts] = useState([]);
+  const [posts, setPosts] = useState(initialPosts);
 
   async function play(release) {
     const element = audio.current;

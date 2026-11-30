@@ -10,8 +10,9 @@ import Layout from './components/layout/Layout';
 
 // Page Components
 import HomePage from './pages/HomePage';
-import { SearchPage } from './pages/DiscoverPages';
-import { ArtistProfilePage, ArtistMusicPage as MusicPage, ArtistShopPage as ShopPage, ArtistCommunityPage as CommunityPage, ArtistDirectoryPage as ArtistsPage } from './pages/ArtistPages';
+import { MusicPage, ShopPage, CommunityPage, SearchPage } from './pages/DiscoverPages';
+import ArtistsPage from './pages/ArtistsPage';
+import { ArtistProfilePage, ArtistMusicPage, ArtistShopPage, ArtistCommunityPage } from './pages/ArtistPages';
 import { ArtistProvider } from './components/discover/ArtistProvider';
 import { DiscoverProvider } from './components/discover/DiscoverProvider';
 // import ArtistProfile from './pages/ArtistProfile';
@@ -90,6 +91,12 @@ const AuthRoute = ({ children }) => {
   return children;
 };
 
+// Artist-specific selections open their real catalog; general navigation stays in the hub.
+function ArtistCatalogRoute({ hub, artist }) {
+  const location = useLocation();
+  return new URLSearchParams(location.search).get('artist') === 'mellavoss' ? artist : hub;
+}
+
 function AppRoutes() {
   const dispatch = useDispatch();
 
@@ -106,12 +113,15 @@ function AppRoutes() {
       <Route path="/" element={<Layout />}>
         <Route index element={<HomePage />} />
         {/* <Route path="artist/:id" element={<ArtistProfile />} /> */}
-        <Route path="shop" element={<ShopPage />} />
+        <Route path="shop" element={<ArtistCatalogRoute hub={<ShopPage />} artist={<ArtistShopPage />} />} />
         <Route path="artist/mellavoss" element={<ArtistProfilePage />} />
-        <Route path="music" element={<MusicPage />} />
+        <Route path="artist/mellavoss/music" element={<ArtistMusicPage />} />
+        <Route path="artist/mellavoss/shop" element={<ArtistShopPage />} />
+        <Route path="artist/mellavoss/community" element={<ArtistCommunityPage />} />
+        <Route path="music" element={<ArtistCatalogRoute hub={<MusicPage />} artist={<ArtistMusicPage />} />} />
         <Route path="search" element={<SearchPage />} />
         <Route path="/artists" element={<ArtistsPage />} />
-        <Route path="feed" element={<CommunityPage />} />
+        <Route path="feed" element={<ArtistCatalogRoute hub={<CommunityPage />} artist={<ArtistCommunityPage />} />} />
         {/* <Route path="cart" element={<CartPage />} /> */}
         
         {/* Auth Routes */}

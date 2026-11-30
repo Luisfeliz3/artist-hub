@@ -7,6 +7,7 @@ import { ArrowForward, ArrowOutward, Check, Close, Favorite, FavoriteBorder,
 import { toast } from 'react-hot-toast';
 import { artists, releases, merchandise } from '../data/discover';
 import { useDiscover } from '../components/discover/DiscoverProvider';
+import { useArtist } from '../components/discover/ArtistProvider';
 import api from '../services/api';
 import './discover.css';
 
@@ -28,6 +29,7 @@ export function Artwork({ release, small = false }) {
 
 function PageShell({ section, title, description, children, tools }) {
   const [params, setParams] = useSearchParams();
+  const { artist: realArtist, published } = useArtist();
   const selected = selectedArtist(params);
   const artist = artistFor(selected);
   return <div className="discover" style={{ '--studio-image': 'url("/artist-hub-studio.jpg")' }}>
@@ -44,6 +46,7 @@ function PageShell({ section, title, description, children, tools }) {
         <select value={selected} onChange={event => {
           const next = new URLSearchParams(params); next.set('artist', event.target.value); setParams(next);
         }}>
+          {published && <option value="mellavoss">{realArtist.name}</option>}
           {artists.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           <option value="all">All artists</option>
         </select>

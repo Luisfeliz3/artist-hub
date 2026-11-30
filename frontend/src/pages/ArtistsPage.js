@@ -1,3 +1,4 @@
+import { FeaturedArtistCard } from './ArtistPages';
 import React, { useState, useEffect, } from 'react';
 import {
   Container,
@@ -597,6 +598,8 @@ const ArtistsPage = () => {
           Connect with talented creators, explore their work, and build your community
         </Typography>
       </Box>
+
+      <FeaturedArtistCard />
 
       {/* Search and Filter Bar */}
       <Paper
